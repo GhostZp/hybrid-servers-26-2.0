@@ -17,8 +17,10 @@ const getArticle = (id: number | bigint): Article => {
 
 const createArticle = (article: Omit<Article, 'id'>): Article => {
   const stmt = db
-    .prepare('INSERT INTO articles (title, description) VALUES (?, ?)')
-    .run(article.title, article.description);
+    .prepare(
+      'INSERT INTO articles (title, description, author) VALUES (?, ?, ?)',
+    )
+    .run(article.title, article.description, article.author);
   if (!stmt.lastInsertRowid) {
     throw new Error('Failed to insert article');
   }
@@ -26,25 +28,31 @@ const createArticle = (article: Omit<Article, 'id'>): Article => {
 };
 
 const updateArticle = (
-  id: number | bigint,
+  article_id: number | bigint,
   title: string,
   description: string,
 ): Article => {
   const stmt = db
-    .prepare('UPDATE articles SET title = ?, description = ? WHERE id = ?')
-    .run(title, description, id);
+    .prepare(
+      'UPDATE articles SET title = ?, description = ? WHERE article_id = ?',
+    )
+    .run(title, description, article_id);
   if (stmt.changes === 0) {
     throw new Error('Failed to update article');
   }
-  return getArticle(id);
+  return getArticle(article_id);
 };
 
-const deleteArticle = (id: number | bigint): void => {
-  const stmt = db.prepare('DELETE FROM articles WHERE id = ?').run(id);
+const deleteArticle = (id: number): void => {
+  const deleteTransactions = db.transaction((id: number) => {
+    db.prepare('DELETE FROM articles WHERE author = ?').run(id);
+    const stmt = db.prepare('DELETE FROM articles WHERE article_id = ?').run(id);
+    if (stmt.changes === 0) {
+      throw new Error('Article not found');
+    }
+  });
 
-  if (stmt.changes === 0) {
-    throw new Error('Article not found');
-  }
+  deleteTransactions(id);
 };
 
 export {

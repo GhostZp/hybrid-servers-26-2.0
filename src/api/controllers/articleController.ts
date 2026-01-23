@@ -25,12 +25,15 @@ const articleGet = (req: Request<{id: string}>, res: Response<Article>) => {
 
 const articlePost = (
   req: Request<unknown, unknown, Article>,
-  res: Response<Article>,
+  res: Response,
   next: NextFunction,
 ) => {
   try {
     const article = createArticle(req.body);
-    res.status(201).json(article);
+    res.status(201).json({
+      message: 'Article created successfully',
+      article,
+    });
   } catch (error) {
     next(new CustomError((error as Error).message, 500));
   }
@@ -38,7 +41,7 @@ const articlePost = (
 
 const articlePut = (
   req: Request<{id: string}, unknown, Article>,
-  res: Response<Article>,
+  res: Response,
   next: NextFunction,
 ) => {
   try {
@@ -47,7 +50,13 @@ const articlePut = (
       req.body.title,
       req.body.description,
     );
-    res.json(article);
+    if (!article) {
+      return next(new CustomError('Article not found', 404));
+    }
+    res.status(200).json({
+      message: 'Article updated successfully',
+      article,
+    });
   } catch (error) {
     next(new CustomError((error as Error).message, 500));
   }
@@ -55,12 +64,15 @@ const articlePut = (
 
 const articleDelete = (
   req: Request<{id: string}>,
-  res: Response<unknown>,
+  res: Response,
   next: NextFunction,
 ) => {
   try {
-    deleteArticle(Number(req.params.id));
-    res.status(204).end();
+    const article = deleteArticle(Number(req.params.id));
+    res.status(200).json({
+      message: 'Article deleted successfully',
+      article,
+    });
   } catch (error) {
     next(new CustomError((error as Error).message, 500));
   }

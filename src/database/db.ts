@@ -1,4 +1,3 @@
-// db.ts
 import Database from 'better-sqlite3';
 import {
   checkData,
